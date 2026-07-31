@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raid Planner – Tier List</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #101114;
+  --panel: #18191d;
+  --panel2: #202127;
+  --line: #34363d;
+  --text: #f2f3f7;
+  --muted: #a7aab5;
+  --accent: #9f68ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  background: radial-gradient(circle at top, #1c1824 0, var(--bg) 340px);
+  color: var(--text);
+  min-height: 100vh;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(14px);
+  background: rgba(16,17,20,.88);
+  border-bottom: 1px solid var(--line);
+}
+.header-inner {
+  max-width: 1320px;
+  margin: auto;
+  padding: 16px 20px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.sub {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+button, input {
+  font: inherit;
+}
+button {
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: var(--panel2);
+  border-radius: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+button:hover {
+  border-color: #626570;
+  transform: translateY(-1px);
+}
+button.primary {
+  background: linear-gradient(135deg, #7a46d8, #9f68ff);
+  border-color: transparent;
+}
+main {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.tier-board {
+  display: grid;
+  gap: 8px;
+}
+.tier-row {
+  min-height: 112px;
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.tier-label {
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 34px;
+  color: #111;
+  user-select: none;
+}
+[data-tier="S"] .tier-label { background: #ff7f7f; }
+[data-tier="A"] .tier-label { background: #ffbf7f; }
+[data-tier="B"] .tier-label { background: #ffdf7f; }
+[data-tier="C"] .tier-label { background: #ffff7f; }
+[data-tier="D"] .tier-label { background: #bfff7f; }
+[data-tier="F"] .tier-label { background: #7fffff; }
+.dropzone {
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+.dropzone.drag-over {
+  outline: 2px dashed var(--accent);
+  outline-offset: -7px;
+  background: #241d31;
+}
+.player {
+  border: 1px solid #3b3d46;
+  background: #272930;
+  color: #f4f4f6;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-width: 116px;
+  max-width: 220px;
+  overflow-wrap: anywhere;
+  cursor: grab;
+  user-select: none;
+  box-shadow: 0 3px 10px rgba(0,0,0,.2);
+  transition: transform .12s ease, border-color .12s ease, background .12s ease;
+}
+.player:hover {
+  border-color: #696c78;
+  transform: translateY(-2px);
+}
+.player.selected {
+  border-color: var(--accent);
+  background: #35284a;
+  box-shadow: 0 0 0 2px rgba(159,104,255,.18);
+}
+.player.dragging {
+  opacity: .45;
+}
+.pool-wrap {
+  margin-top: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.pool-head {
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pool-title {
+  font-weight: 750;
+}
+.counter {
+  color: var(--muted);
+  font-size: 13px;
+}
+.search {
+  width: min(320px, 100%);
+  background: #111216;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  outline: none;
+}
+.search:focus { border-color: var(--accent); }
+#pool {
+  min-height: 170px;
+}
+.hint {
+  margin: 13px 2px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%) translateY(20px);
+  opacity: 0;
+  pointer-events: none;
+  background: #2a2c32;
+  border: 1px solid #4c4f58;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 10px;
+  transition: .2s ease;
+  z-index: 50;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+@media (max-width: 700px) {
+  .tier-row {
+    grid-template-columns: 64px 1fr;
+    min-height: 96px;
+  }
+  .tier-label { font-size: 27px; }
+  .player {
+    min-width: 102px;
+    padding: 9px 10px;
+  }
+  main { padding: 12px; }
+}
+@media print {
+  header, .pool-wrap, .hint, .toast { display: none !important; }
+  body { background: white; }
+  main { max-width: none; padding: 0; }
+  .tier-row { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Raid Planner – Tier List</h1>
+      <div class="sub">44 unika spelare</div>
+    </div>
+    <div class="controls">
+      <button id="copyBtn">Kopiera resultat</button>
+      <button id="printBtn">Spara som PDF / skriv ut</button>
+      <button id="resetBtn">Återställ</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="tier-board" id="board">
+    <div class="tier-row" data-tier="S"><div class="tier-label">S</div><div class="dropzone" data-zone="S"></div></div><div class="tier-row" data-tier="A"><div class="tier-label">A</div><div class="dropzone" data-zone="A"></div></div><div class="tier-row" data-tier="B"><div class="tier-label">B</div><div class="dropzone" data-zone="B"></div></div><div class="tier-row" data-tier="C"><div class="tier-label">C</div><div class="dropzone" data-zone="C"></div></div><div class="tier-row" data-tier="D"><div class="tier-label">D</div><div class="dropzone" data-zone="D"></div></div><div class="tier-row" data-tier="F"><div class="tier-label">F</div><div class="dropzone" data-zone="F"></div></div>
+  </section>
+
+  <section class="pool-wrap">
+    <div class="pool-head">
+      <div>
+        <div class="pool-title">Oplacerade spelare</div>
+        <div class="counter" id="counter"></div>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Sök efter namn…">
+    </div>
+    <div class="dropzone" id="pool" data-zone="pool"></div>
+  </section>
+
+  <div class="hint">
+    Dra namnen till en nivå. Du kan också klicka på ett namn och sedan klicka på raden dit det ska flyttas.
+    Placeringarna sparas automatiskt i webbläsaren.
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const allNames = ['Benji', 'Al', 'Anca', 'Baba', 'Bavure', 'Bella', 'Dawn', 'DeathStalkerGR', 'Decon', 'dexx9342', 'Dies', 'Dreams', 'Frappe', 'Fynnek', 'Gungr', 'Histy', 'Kairoxa', 'kartof_fel', 'Kumi', 'Lavi', 'linlin', 'lustigse', 'Misha', 'Motill', 'Nick', 'Panda', 'Pxl', 'Raiu', 'Santiagoanascal', 'Sechspfade', 'Shindrea', 'Sirpoopants', 'Slesh', 'Streya', 'suzuyo', 'Tavish', 'Temi', 'Tobi', 'Umbrax', 'Vlad', 'weiz', 'Wolff', 'yuushuta7701', 'zeytexx'];
+const tiers = ["S","A","B","C","D","F"];
+const storageKey = "raid-planner-tierlist-v1";
+let selected = null;
+
+function getSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (!saved || typeof saved !== "object") return null;
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+function defaultState() {
+  return Object.fromEntries(allNames.map(name => [name, "pool"]));
+}
+
+let state = {...defaultState(), ...(getSaved() || {})};
+
+function save() {
+  localStorage.setItem(storageKey, JSON.stringify(state));
+}
+
+function toast(message) {
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+function makePlayer(name) {
+  const el = document.createElement("div");
+  el.className = "player";
+  el.draggable = true;
+  el.dataset.name = name;
+  el.textContent = name;
+
+  el.addEventListener("dragstart", e => {
+    e.dataTransfer.setData("text/plain", name);
+    e.dataTransfer.effectAllowed = "move";
+    requestAnimationFrame(() => el.classList.add("dragging"));
+  });
+  el.addEventListener("dragend", () => el.classList.remove("dragging"));
+
+  el.addEventListener("click", e => {
+    e.stopPropagation();
+    document.querySelectorAll(".player.selected").forEach(x => x.classList.remove("selected"));
+    if (selected === name) {
+      selected = null;
+      return;
+    }
+    selected = name;
+    el.classList.add("selected");
+  });
+
+  return el;
+}
+
+function setupDropzones() {
+  document.querySelectorAll(".dropzone").forEach(zone => {
+    zone.addEventListener("dragover", e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      zone.classList.add("drag-over");
+    });
+    zone.addEventListener("dragleave", () => zone.classList.remove("drag-over"));
+    zone.addEventListener("drop", e => {
+      e.preventDefault();
+      zone.classList.remove("drag-over");
+      const name = e.dataTransfer.getData("text/plain");
+      move(name, zone.dataset.zone);
+    });
+    zone.addEventListener("click", () => {
+      if (selected) move(selected, zone.dataset.zone);
+    });
+  });
+}
+
+function move(name, zone) {
+  if (!allNames.includes(name)) return;
+  state[name] = zone;
+  selected = null;
+  save();
+  render();
+}
+
+function render() {
+  document.querySelectorAll(".dropzone").forEach(z => z.innerHTML = "");
+  const query = document.getElementById("search").value.trim().toLowerCase();
+
+  const sorted = [...allNames].sort((a,b) => a.localeCompare(b, "sv", {sensitivity:"base"}));
+  for (const name of sorted) {
+    const zone = state[name] || "pool";
+    if (zone === "pool" && query && !name.toLowerCase().includes(query)) continue;
+    const target = document.querySelector(`[data-zone="${zone}"]`) || document.getElementById("pool");
+    target.appendChild(makePlayer(name));
+  }
+
+  const unplaced = allNames.filter(n => (state[n] || "pool") === "pool").length;
+  document.getElementById("counter").textContent = `${unplaced} av ${allNames.length} kvar`;
+}
+
+document.getElementById("search").addEventListener("input", render);
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (!confirm("Återställa hela tierlisten?")) return;
+  state = defaultState();
+  save();
+  render();
+  toast("Tierlisten återställd");
+});
+
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+document.getElementById("copyBtn").addEventListener("click", async () => {
+  const lines = tiers.map(t => {
+    const names = allNames.filter(n => state[n] === t);
+    return `${t}: ${names.length ? names.join(", ") : "—"}`;
+  });
+  const unplaced = allNames.filter(n => (state[n] || "pool") === "pool");
+  lines.push(`Oplacerade: ${unplaced.length ? unplaced.join(", ") : "—"}`);
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    toast("Resultatet kopierat");
+  } catch {
+    prompt("Kopiera resultatet:", lines.join("\n"));
+  }
+});
+
+setupDropzones();
+render();
+</script>
+</body>
+</html>
